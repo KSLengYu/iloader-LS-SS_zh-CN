@@ -2621,8 +2621,10 @@ dependencies = [
 name = "iloader"
 version = "2.4.1"
 dependencies = [
+ "aes-gcm",
  "chrono",
  "futures",
+ "hex",
  "idevice",
  "isideload",
  "keyring",
@@ -2634,6 +2636,7 @@ dependencies = [
  "rustls",
  "serde",
  "serde_json",
+ "sha2 0.11.0",
  "strum",
  "tauri",
  "tauri-build",

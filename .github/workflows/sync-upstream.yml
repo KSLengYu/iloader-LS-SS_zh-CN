@@ -1,0 +1,82 @@
+name: "Sync Upstream & Auto Release"
+
+on:
+  schedule:
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      should_build: ${{ steps.prepare.outputs.should_build }}
+      release_id: ${{ steps.prepare.outputs.release_id }}
+      tag_name: ${{ steps.prepare.outputs.tag_name }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Check upstream latest release & merge if needed
+        id: prepare
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          UPSTREAM_TAG=$(gh api repos/nab138/iloader/releases/latest --jq '.tag_name')
+          echo "Upstream latest release: $UPSTREAM_TAG"
+
+          if gh release view "$UPSTREAM_TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            echo "Release $UPSTREAM_TAG already exists in ${{ github.repository }}. Nothing to do."
+            echo "should_build=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git remote add upstream https://github.com/nab138/iloader.git || true
+          git fetch upstream --tags
+
+          if ! git merge-base --is-ancestor "$UPSTREAM_TAG" HEAD; then
+            echo "Merging upstream tag $UPSTREAM_TAG into main..."
+            git merge --no-edit "$UPSTREAM_TAG"
+            git push origin HEAD:main
+          else
+            echo "HEAD already contains $UPSTREAM_TAG."
+          fi
+
+          NOTES=$(cat <<EOF
+          基于上游 [nab138/iloader $UPSTREAM_TAG](https://github.com/nab138/iloader/releases/tag/$UPSTREAM_TAG) 自动同步构建。
+
+          ### 定制特性
+          - 新增 **SideStore（简体中文版）** 与 **LiveContainer + SideStore（简体中文版）** 一键安装选项
+          - 配对文件管理支持分别导出 **合体文件**、**仅 RemotePairing (`PairingFile_RemoteRP.plist`)** 或 **仅 Lockdown (`PairingFile_Lockdown.plist`)**
+          - 单主密钥（`"iloader-zh"`）+ 本地 AES-256-GCM 加密库，减少 macOS 钥匙串重复弹窗
+          EOF
+          )
+
+          gh release create "$UPSTREAM_TAG" \
+            --repo "${{ github.repository }}" \
+            --target main \
+            --title "$UPSTREAM_TAG" \
+            --notes "$NOTES"
+
+          RELEASE_ID=$(gh api "repos/${{ github.repository }}/releases/tags/$UPSTREAM_TAG" --jq '.id')
+          echo "Created release $UPSTREAM_TAG (id: $RELEASE_ID)"
+
+          echo "should_build=true" >> "$GITHUB_OUTPUT"
+          echo "release_id=$RELEASE_ID" >> "$GITHUB_OUTPUT"
+          echo "tag_name=$UPSTREAM_TAG" >> "$GITHUB_OUTPUT"
+
+  build-release:
+    needs: sync
+    if: needs.sync.outputs.should_build == 'true'
+    uses: ./.github/workflows/build.yml
+    secrets: inherit
+    with:
+      release_id: ${{ needs.sync.outputs.release_id }}
+      tag_name: ${{ needs.sync.outputs.tag_name }}

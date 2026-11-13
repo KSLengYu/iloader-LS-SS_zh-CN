@@ -18,6 +18,9 @@ export const Pairing = () => {
 
   const [loading, setLoading] = useState<boolean>(false);
   const [failed, setFailed] = useState<boolean>(false);
+  const [exportType, setExportType] = useState<
+    "combined" | "rppairing" | "lockdown"
+  >("combined");
   const loadingRef = useRef<boolean>(false);
   const { err } = useError();
   const { confirm } = useDialog();
@@ -133,25 +136,69 @@ export const Pairing = () => {
       >
         {t("pairing.place_all")}
       </button>
-      <button
-        style={{ marginTop: "1em", width: "100%" }}
-        onClick={() => {
-          confirm(
-            t("pairing.advanced_export_title"),
-            t("pairing.advanced_export_message"),
-            () => {
-              const promise = invoke<void>("export_pairing_cmd");
-              toast.promise(promise, {
-                loading: t("pairing.exporting_pairing_file"),
-                success: t("pairing.pairing_file_exported_success"),
-                error: (e) => err(t("pairing.failed_export_pairing_file"), e),
-              });
-            },
-          );
+      <div
+        className="card"
+        style={{
+          marginTop: "1em",
+          display: "flex",
+          flexDirection: "column",
+          gap: "0.75em",
         }}
       >
-        {t("pairing.export_not_recommended")}
-      </button>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "0.75em",
+            flexWrap: "wrap",
+          }}
+        >
+          <span style={{ fontWeight: 500 }}>
+            {t("pairing.export_type_label")}
+          </span>
+          <select
+            value={exportType}
+            onChange={(e) =>
+              setExportType(
+                e.target.value as "combined" | "rppairing" | "lockdown",
+              )
+            }
+            style={{ flex: 1, minWidth: "200px" }}
+          >
+            <option value="combined">
+              {t("pairing.export_type_combined")}
+            </option>
+            <option value="rppairing">
+              {t("pairing.export_type_rppairing")}
+            </option>
+            <option value="lockdown">
+              {t("pairing.export_type_lockdown")}
+            </option>
+          </select>
+        </div>
+        <button
+          style={{ width: "100%" }}
+          onClick={() => {
+            confirm(
+              t("pairing.advanced_export_title"),
+              t("pairing.advanced_export_message"),
+              () => {
+                const promise = invoke<void>("export_pairing_cmd", {
+                  exportType,
+                });
+                toast.promise(promise, {
+                  loading: t("pairing.exporting_pairing_file"),
+                  success: t("pairing.pairing_file_exported_success"),
+                  error: (e) => err(t("pairing.failed_export_pairing_file"), e),
+                });
+              },
+            );
+          }}
+        >
+          {t("pairing.export_not_recommended")}
+        </button>
+      </div>
       <button
         style={{ marginTop: "1em", width: "100%" }}
         onClick={loadApps}

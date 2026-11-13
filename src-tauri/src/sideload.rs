@@ -102,11 +102,25 @@ pub async fn install_sidestore_operation(
     sideloader_state: State<'_, SideloaderMutex>,
     nightly: bool,
     live_container: bool,
+    zh_cn: Option<bool>,
 ) -> Result<(), AppError> {
     let op = Operation::new("install_sidestore".to_string(), &window);
     op.start("download")?;
+    let is_zh_cn = zh_cn.unwrap_or(false);
     // TODO: Cache & check version to avoid re-downloading
-    let (filename, url) = if live_container {
+    let (filename, url) = if is_zh_cn {
+        if live_container {
+            (
+                "LiveContainerSideStore-zh_CN.ipa",
+                "https://github.com/KSLengYu/LiveContainer-SideStore-zh_CN/releases/download/nightly/LiveContainer+SideStore.ipa",
+            )
+        } else {
+            (
+                "SideStore-zh_CN.ipa",
+                "https://github.com/KSLengYu/SideStore-zh_CN/releases/download/nightly/SideStore-zh_CN.ipa",
+            )
+        }
+    } else if live_container {
         if nightly {
             (
                 "LiveContainerSideStore-Nightly.ipa",

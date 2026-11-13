@@ -8,6 +8,16 @@ on:
     branches:
       - "*"
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      release_id:
+        type: string
+        required: false
+        default: ""
+      tag_name:
+        type: string
+        required: false
+        default: ""
   release:
     types: [published]
 
@@ -94,7 +104,7 @@ jobs:
           bunx rimraf src-tauri/target/universal-apple-darwin/release/bundle
 
       - name: Export Apple signing secrets (release only)
-        if: matrix.platform == 'macos-latest' && env.HAVE_SIGNING_SECRETS == 'true' && github.event_name == 'release'
+        if: matrix.platform == 'macos-latest' && env.HAVE_SIGNING_SECRETS == 'true' && (github.event_name == 'release' || (github.event_name == 'workflow_call' && inputs.release_id != ''))
         run: |
           echo "APPLE_CERTIFICATE=${{ secrets.DEV_ID_P12_BASE64 }}" >> $GITHUB_ENV
           echo "APPLE_CERTIFICATE_PASSWORD=${{ secrets.DEV_ID_P12_PASSWORD }}" >> $GITHUB_ENV
@@ -108,13 +118,13 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
-          args: ${{ matrix.args }} ${{ github.event_name != 'release' && ' --config src-tauri/ci.conf.json' || '' }}
-          includeUpdaterJson: ${{ github.event_name == 'release' }}
-          releaseId: ${{ github.event_name == 'release' && github.event.release.id || '' }}
+          args: ${{ matrix.args }} ${{ (github.event_name == 'release' || (github.event_name == 'workflow_call' && inputs.release_id != '')) && '' || ' --config src-tauri/ci.conf.json' }}
+          includeUpdaterJson: ${{ github.event_name == 'release' || (github.event_name == 'workflow_call' && inputs.release_id != '') }}
+          releaseId: ${{ inputs.release_id != '' && inputs.release_id || (github.event_name == 'release' && github.event.release.id || '') }}
           assetNamePattern: "[name]-[platform]-[arch][ext]"
 
       - name: Notarize & Staple DMG (release only)
-        if: matrix.platform == 'macos-latest' && env.HAVE_NOTARIZE_SECRETS == 'true' && github.event_name == 'release'
+        if: matrix.platform == 'macos-latest' && env.HAVE_NOTARIZE_SECRETS == 'true' && (github.event_name == 'release' || (github.event_name == 'workflow_call' && inputs.release_id != ''))
         run: |
           DMG_PATH=$(find src-tauri/target -name "*.dmg" -print -quit)
           if [ -z "$DMG_PATH" ]; then
@@ -188,7 +198,7 @@ jobs:
 
   mark-latest:
     needs: build
-    if: github.event_name == 'release'
+    if: github.event_name == 'release' || (github.event_name == 'workflow_call' && inputs.tag_name != '')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -206,4 +216,4 @@ jobs:
 
       - name: Mark release as latest
         run: |
-          gh release edit "${{ github.event.release.tag_name }}" --latest --repo "${{ github.repository }}"
+          gh release edit "${{ inputs.tag_name != '' && inputs.tag_name || github.event.release.tag_name }}" --latest --repo "${{ github.repository }}"

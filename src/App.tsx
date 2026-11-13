@@ -57,10 +57,6 @@ function App() {
   }, []);
 
   useEffect(() => {
-    checkKeyring();
-  }, [checkKeyring]);
-
-  useEffect(() => {
     const fetchVersion = async () => {
       const version = await getVersion();
       setVersion(version);
@@ -349,6 +345,21 @@ function App() {
                 <button
                   onClick={() => {
                     if (!ensuredLoggedIn() || !ensureSelectedDevice()) return;
+                    startOperation(installSideStoreOperation, {
+                      nightly: true,
+                      liveContainer: false,
+                      zhCn: true,
+                    }).catch((e) => {
+                      console.log(e.type);
+                      console.error(e.message);
+                    });
+                  }}
+                >
+                  {t("app.sidestore_zh_cn")}
+                </button>
+                <button
+                  onClick={() => {
+                    if (!ensuredLoggedIn() || !ensureSelectedDevice()) return;
                     startOperation(installLiveContainerOperation, {
                       nightly: false,
                       liveContainer: true,
@@ -373,6 +384,21 @@ function App() {
                   }}
                 >
                   {t("app.livecontainer_sidestore_nightly")}
+                </button>
+                <button
+                  onClick={() => {
+                    if (!ensuredLoggedIn() || !ensureSelectedDevice()) return;
+                    startOperation(installLiveContainerOperation, {
+                      nightly: true,
+                      liveContainer: true,
+                      zhCn: true,
+                    }).catch((e) => {
+                      console.log(e.type);
+                      console.error(e.message);
+                    });
+                  }}
+                >
+                  {t("app.livecontainer_sidestore_zh_cn")}
                 </button>
                 <button
                   onClick={async () => {

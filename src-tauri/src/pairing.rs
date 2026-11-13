@@ -239,11 +239,67 @@ pub async fn place_pairing_cmd(
     place_file(device.pairing, &provider, bundle_id, path).await
 }
 
+fn extract_pairing_bytes(full_pairing: &[u8], mode: Option<&str>) -> Result<Vec<u8>, AppError> {
+    let mode_str = mode.unwrap_or("combined");
+    if mode_str == "combined" {
+        return Ok(full_pairing.to_vec());
+    }
+
+    let val = plist::Value::from_reader_xml(std::io::Cursor::new(full_pairing)).map_err(|e| {
+        AppError::LockdownPairing(
+            "Failed to parse pairing file as plist".into(),
+            e.to_string(),
+        )
+    })?;
+
+    let dict = val.as_dictionary().ok_or_else(|| {
+        AppError::LockdownPairing(
+            "Pairing plist was not a dictionary".into(),
+            "Invalid pairing plist".into(),
+        )
+    })?;
+
+    const RPPAIRING_KEYS: &[&str] = &["alt_irk", "identifier", "private_key", "public_key"];
+
+    let mut filtered = plist::Dictionary::new();
+    match mode_str {
+        "rppairing" | "remotep" => {
+            for &k in RPPAIRING_KEYS {
+                if let Some(v) = dict.get(k) {
+                    filtered.insert(k.to_string(), v.clone());
+                }
+            }
+            if filtered.is_empty() {
+                return Err(AppError::RemotePairing(
+                    "Current device pairing file does not contain RemotePairing (rppairing) data (requires iOS 17.4+)".into(),
+                ));
+            }
+        }
+        "lockdown" => {
+            for (k, v) in dict.iter() {
+                if !RPPAIRING_KEYS.contains(&k.as_str()) {
+                    filtered.insert(k.clone(), v.clone());
+                }
+            }
+            if filtered.is_empty() {
+                return Err(AppError::LockdownPairing(
+                    "Current device pairing file does not contain Lockdown data".into(),
+                    "Empty lockdown dictionary".into(),
+                ));
+            }
+        }
+        _ => return Ok(full_pairing.to_vec()),
+    }
+
+    Ok(plist_to_xml_bytes(&filtered))
+}
+
 // prompt for a location to save the pairing file, then export it there. This is for advanced users who want to use the pairing file with other tools, or just want a backup of it. Normal users should use the "Place" button next to the app they want to pair with instead, which will transfer the pairing file automatically.
 #[tauri::command]
 pub async fn export_pairing_cmd(
     device_state: State<'_, DeviceInfoMutex>,
     app: AppHandle,
+    export_type: Option<String>,
 ) -> Result<(), AppError> {
     let device = {
         let device_guard = device_state.lock().unwrap();
@@ -253,18 +309,27 @@ pub async fn export_pairing_cmd(
         }
     };
 
+    let mode = export_type.as_deref().unwrap_or("combined");
+    let export_bytes = extract_pairing_bytes(&device.pairing, Some(mode))?;
+
+    let default_filename = match mode {
+        "rppairing" | "remotep" => "PairingFile_RemoteRP.plist",
+        "lockdown" => "PairingFile_Lockdown.plist",
+        _ => "pairingFile.plist",
+    };
+
     let save_path = app
         .dialog()
         .file()
         .add_filter("Pairing File", &["plist", "mobiledevicepairing"])
-        .set_file_name("pairingFile.plist")
+        .set_file_name(default_filename)
         .set_title("Export Pairing File")
         .blocking_save_file();
 
     if let Some(save_path) = save_path
         && let Some(save_path) = save_path.as_path()
     {
-        tokio::fs::write(save_path, &device.pairing)
+        tokio::fs::write(save_path, &export_bytes)
             .await
             .map_err(|e| {
                 AppError::Filesystem("Failed to write pairing file".into(), e.to_string())

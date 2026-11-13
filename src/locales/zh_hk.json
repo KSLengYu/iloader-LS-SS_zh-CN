@@ -37,8 +37,10 @@
     "choose_build": "揀版本",
     "sidestore_stable": "SideStore（穩定版）",
     "sidestore_nightly": "SideStore（夜晚版）",
+    "sidestore_zh_cn": "SideStore（簡體中文版）",
     "livecontainer_sidestore_stable": "LiveContainer + SideStore（穩定版）",
     "livecontainer_sidestore_nightly": "LiveContainer + SideStore（夜晚版）",
+    "livecontainer_sidestore_zh_cn": "LiveContainer + SideStore（簡體中文版）",
     "import_ipa": "匯入 IPA",
     "settings": "設定",
     "must_be_logged_in": "你一定要登入！",
@@ -163,6 +165,10 @@
     "pairing_file_exported_success": "配對檔案匯出成功！",
     "failed_export_pairing_file": "匯出配對檔案失敗",
     "export_not_recommended": "匯出（唔建議）",
+    "export_type_label": "匯出檔案類型：",
+    "export_type_combined": "合體檔案 (RemotePairing + Lockdown)",
+    "export_type_rppairing": "僅 RemotePairing (rppairing) 檔案",
+    "export_type_lockdown": "僅 Lockdown 檔案",
     "refresh_installed_apps": "重新整理已裝應用程式"
   },
   "settings": {

@@ -37,8 +37,10 @@
     "choose_build": "选择构建版本",
     "sidestore_stable": "SideStore（稳定版）",
     "sidestore_nightly": "SideStore（每夜构建版）",
+    "sidestore_zh_cn": "SideStore（简体中文版）",
     "livecontainer_sidestore_stable": "LiveContainer + SideStore（稳定版）",
     "livecontainer_sidestore_nightly": "LiveContainer + SideStore（每夜构建版）",
+    "livecontainer_sidestore_zh_cn": "LiveContainer + SideStore（简体中文版）",
     "import_ipa": "导入 IPA",
     "settings": "设置",
     "must_be_logged_in": "您必须登录！",
@@ -163,7 +165,12 @@
     "pairing_file_exported_success": "配对文件导出成功！",
     "failed_export_pairing_file": "导出配对文件失败",
     "export_not_recommended": "导出（不推荐）",
-    "refresh_installed_apps": "刷新已安装的应用"
+    "export_type_label": "导出文件类型：",
+    "export_type_combined": "合体文件 (RemotePairing + Lockdown)",
+    "export_type_rppairing": "仅 RemotePairing (rppairing) 文件",
+    "export_type_lockdown": "仅 Lockdown 文件",
+    "refresh_installed_apps": "刷新已安装的应用",
+    "place_all": "全部放置"
   },
   "settings": {
     "anisette_server": "Anisette 服务器：",
