@@ -18,44 +18,37 @@
 [![Build iloader](https://img.shields.io/github/actions/workflow/status/KSLengYu/iloader-LS-SS_zh-CN/build.yml?style=flat&logo=github&logoColor=white&label=Build%20iloader)](https://github.com/KSLengYu/iloader-LS-SS_zh-CN/actions/workflows/build.yml)
 [![Upstream](https://img.shields.io/badge/Upstream-nab138%2Filoader-blue?style=flat&logo=github)](https://github.com/nab138/iloader)
 
-> **非官方修改版说明 / Unofficial Fork Notice**：本仓库是基于上游开源项目 [nab138/iloader](https://github.com/nab138/iloader)（官网：[iloader.app](https://iloader.app)）的**非官方中文增强分支**，与原项目及作者无官方关联。如需原版请前往 [iloader.app](https://iloader.app) 或 [nab138/iloader](https://github.com/nab138/iloader)。
-
-轻松安装中文版 SideStore / LiveContainer + SideStore 并一键导入与管理配对文件。
+> **说明**：这是基于 [nab138/iloader](https://github.com/nab138/iloader)（官网：[iloader.app](https://iloader.app)）的自用修改版（非官方）。原版 `iloader` 本身就自带中文，这里主要只是顺手加了几个自己用的小改动。
 
 <img width="2455" height="1542" alt="iloader-LS-SS_zh-CN 界面预览" src="./assets/preview.png" />
 
-## 本分支新增特性（对比上游原版）
+## 改了什么
 
-- **内置中文版一键安装**：直接集成 [SideStore-zh_CN](https://github.com/KSLengYu/SideStore-zh_CN) 与 [LiveContainer-SideStore-zh_CN](https://github.com/KSLengYu/LiveContainer-SideStore-zh_CN) 的 `nightly` 安装入口，自动导入证书与配对文件。
-- **配对文件分级导出**：在「配对文件管理」页面支持按需选择导出 **合并版 (`pairingFile.plist`)**、**仅 RemotePairing (`PairingFile_RemoteRP.plist`)** 或 **仅 Lockdown (`PairingFile_Lockdown.plist`)**。
-- **单主密钥 + 本地 AES-256-GCM 加密库**：仅在系统钥匙串中保存 1 把主密钥（独立服务名 `iloader-zh`）并在内存缓存，Apple ID 凭据、Anisette 状态、证书与配对数据全部在本地以 AES-256-GCM 加密存储，大幅减少 macOS 反复弹窗询问钥匙串密码的次数，同时不降低本地安全隔离级别。
-- **上游自动同步与独立自动更新**：每天自动同步上游 [nab138/iloader](https://github.com/nab138/iloader) 新版本并构建本分支签名更新包，内置更新器指向本仓库 Releases。
+- **加了两个中文版 SideStore 安装入口**：首页增加了 [SideStore-zh_CN](https://github.com/KSLengYu/SideStore-zh_CN) 和 [LiveContainer-SideStore-zh_CN](https://github.com/KSLengYu/LiveContainer-SideStore-zh_CN) 的安装按钮。
+- **配对文件支持分开导出**：在「配对文件管理」里可以选择导出合并版 (`pairingFile.plist`)、单独的 RemotePairing (`PairingFile_RemoteRP.plist`) 或单独的 Lockdown (`PairingFile_Lockdown.plist`)。
+- **减少 macOS 钥匙串弹窗**：因为自己编译的版本没有苹果开发者签名证书，原版每次读写都会弹系统钥匙串验证，所以改成了只在钥匙串存一把主密钥（服务名 `iloader-zh`），其余账号、Anisette 状态和证书在本地用 AES-256-GCM 加密保存。
+- **同步上游更新**：配置了每天自动拉取上游新版本并重新打包发布到本仓库 Releases，应用内更新检查指向本仓库。
 
 ## 使用方法
 
 - 确保系统已具备 `usbmuxd` 环境：
-  - Windows：安装 [iTunes](https://apple.co/ms)（勿使用 Microsoft Store 版本缺失组件的环境）
-  - macOS：系统内置
-  - Linux：通常随系统提供，如未安装请通过包管理器安装 `usbmuxd`
-- 从本仓库的 [Releases](https://github.com/KSLengYu/iloader-LS-SS_zh-CN/releases) 下载对应平台的最新版本
-  - **macOS 提示“已损坏”或无法打开时**（因非 Apple 公证签名构建）：将应用拖入“应用程序”后在终端执行 `xattr -cr /Applications/iloader.app`
-- 将 iOS 设备通过数据线连接到电脑并信任此电脑
-- 打开应用并登录 Apple ID
-- 选择需要执行的操作（如安装 `SideStore (zh_CN)` 或 `LiveContainer + SideStore (zh_CN)`）
+  - Windows：安装 [iTunes](https://apple.co/ms)（不要用 Microsoft Store 版）
+  - macOS：系统自带
+  - Linux：一般自带，没有的话通过包管理器安装 `usbmuxd`
+- 从本仓库 [Releases](https://github.com/KSLengYu/iloader-LS-SS_zh-CN/releases) 下载对应平台安装包
+  - **macOS 提示“已损坏”或无法打开**（未公证签名的原因）：把应用拖进「应用程序」后，在终端运行一次 `xattr -cr /Applications/iloader.app`
+- 连接 iPhone / iPad 并信任电脑，打开应用登录 Apple ID 即可使用
 
-## 基础功能
+## 原版基础功能
 
-- 一键安装 SideStore（或 LiveContainer + SideStore），自动导入开发证书并放置 RemotePairing + Lockdown 配对文件
-- 安装任意本地 `.ipa` 文件
-- 常见错误的中文排查提示
-- 管理设备配对文件（适用于 StikDebug、SideStore、Protokolle 等工具）
-- 查看与吊销开发证书及 App ID
+- 安装 SideStore / LiveContainer + SideStore、安装任意本地 `.ipa`
+- 导入与管理配对文件（SideStore、StikDebug、Protokolle 等）
+- 查看和吊销开发证书及 App ID
 
-## 故障排查
+## 排查问题
 
-- 遇到上游基础功能问题可参考 [nab138/iloader](https://github.com/nab138/iloader/issues) 或 [idevice Discord](https://discord.gg/EA6yVgydBz)；本分支专属功能问题欢迎在本仓库提交 Issue。
-- 可通过应用内的「查看日志」排查问题；若无输出，请在设置中将日志级别调整为 `Debug`。
-- 完整日志文件位置：
+- 应用内点击「查看日志」可看实时日志；需要更详细输出可在设置中将日志级别改为 `Debug`。
+- 日志目录：
   - Windows: `%APPDATA%\me.nabdev.iloader\logs`
   - macOS: `~/Library/Application Support/me.nabdev.iloader/logs`
   - Linux: `~/.local/share/me.nabdev.iloader/logs/`
