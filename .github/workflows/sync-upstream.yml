@@ -39,11 +39,11 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           git remote add upstream https://github.com/nab138/iloader.git || true
-          git fetch upstream --tags
+          git fetch --no-tags upstream "refs/tags/$UPSTREAM_TAG"
 
-          if ! git merge-base --is-ancestor "$UPSTREAM_TAG" HEAD; then
+          if ! git merge-base --is-ancestor FETCH_HEAD HEAD; then
             echo "Merging upstream tag $UPSTREAM_TAG into main..."
-            git merge --no-edit "$UPSTREAM_TAG"
+            git merge --no-edit FETCH_HEAD
             git push origin HEAD:main
           else
             echo "HEAD already contains $UPSTREAM_TAG."
