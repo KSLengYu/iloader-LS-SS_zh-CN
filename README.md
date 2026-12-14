@@ -118,7 +118,7 @@ Thank you to everyone who has contributed translations! See the [Translating](#t
 - [jazoppix](https://github.com/jazoppix): Spanish (es)
 - [eseiker](https://github.com/eseiker): Korean (ko)
 - [seomin0610](https://github.com/seomin0610): Improved Korean (ko)
-- [Ordyan777](https://github.com/Ordyan777): Armenian (am)
+- [Ordyan777](https://github.com/Ordyan777): Eastern Armenian ( HYe ) & Western Armenian ( HYw )
 - [kakik0u](https://github.com/kakik0u): Japanese (ja)
 - [lkspodmol](https://github.com/lkspodmol): Czech (cs_cz)
 - [marcusherelammonstyle-cmd](https://github.com/marcusherelammonstyle-cmd): Swedish (sv)
@@ -134,6 +134,8 @@ Thank you to everyone who has contributed translations! See the [Translating](#t
 - [bovae](https://github.com/bovae) & [b1twalker](https://github.com/b1twalker): Ukranian (uk)
 - [SabaZhvania](https://github.com/SabaZhvania): Georgian (ge)
 - [Masterkey55](https://github.com/Masterkey55): European Portuguese (pt_pt) & Improved Brazilian Portuguese (pt_br)
+- [tortilladepatatas123](https://github.com/tortilladepatatas123): Catalan (ca)
+- [yozurukt](https://github.com/yozurukt): Improved Simplified Chinese (zh_cn), Traditional Chinese (zh_tw) & Cantonese (zh_hk)
 
 ## License
 

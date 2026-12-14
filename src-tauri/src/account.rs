@@ -1,6 +1,9 @@
 use futures::FutureExt;
 use isideload::{
-    anisette::{AnisetteClientInfo, remote_v3::RemoteV3AnisetteProvider},
+    anisette::{
+        AnisetteClientInfo,
+        remote_v3::{ANISETTE_STATE_KEY, RemoteV3AnisetteProvider},
+    },
     auth::apple_account::{AppleAccount, TwoFactorCallbackParams, TwoFactorCallbackResponse},
     dev::{
         app_ids::{AppIdsApi, ListAppIdsResponse},
@@ -25,8 +28,8 @@ use tracing::debug;
 use crate::{
     error::AppError,
     secure_storage::{
-        create_sideloading_storage, delete_account_password, delete_anisette_state,
-        retrieve_account_password, store_account_password,
+        create_sideloading_storage, delete_account_password, retrieve_account_password,
+        store_account_password,
     },
     sideload::{SideloaderGuard, SideloaderMutex},
 };
@@ -113,14 +116,12 @@ pub fn invalidate_account(sideloader_state: State<'_, SideloaderMutex>) {
 }
 
 #[tauri::command]
-pub fn reset_anisette_state(handle: AppHandle) -> Result<bool, AppError> {
-    let existed = delete_anisette_state(&handle)?;
-    if existed {
-        debug!("Anisette state deleted from storage.");
-    } else {
-        debug!("No existing anisette state found in storage, nothing to delete.");
-    }
-    Ok(existed)
+pub fn reset_anisette_state(
+    app: AppHandle,
+) -> Result<bool, AppError> {
+    let storage = create_sideloading_storage(&app)?;
+    let res = storage.delete(ANISETTE_STATE_KEY)?;
+    Ok(res)
 }
 
 async fn login(
@@ -164,7 +165,7 @@ async fn login(
 
     let mut account = AppleAccount::builder(&email.to_lowercase())
         .anisette_provider(
-            RemoteV3AnisetteProvider::default()?
+            RemoteV3AnisetteProvider::default_provider()?
                 .set_serial_number("0".to_string())
                 .set_storage(create_sideloading_storage(app)?)
                 // just temporary while waiting for the anisette servers to start reporting this

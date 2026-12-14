@@ -208,11 +208,11 @@ impl SideloadingStorage for EncryptedVaultStorage {
         Ok(Some(buf))
     }
 
-    fn delete(&self, key: &str) -> Result<(), Report> {
+    fn delete(&self, key: &str) -> Result<bool, Report> {
         let path = self.key_path(key);
         match std::fs::remove_file(&path) {
-            Ok(()) => Ok(()),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Ok(()) => Ok(true),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
             Err(e) => Err(report!(e).context("Failed to delete vault entry").into()),
         }
     }
@@ -302,21 +302,8 @@ pub fn delete_account_password(app: &AppHandle, email: &str) -> Result<(), AppEr
     })?;
     vault
         .delete(&account_password_key(email))
+        .map(|_| ())
         .map_err(|e| AppError::KeyringWithMessage("Failed to delete credentials".into(), e.to_string()))
-}
-
-pub fn delete_anisette_state(app: &AppHandle) -> Result<bool, AppError> {
-    let storage = create_sideloading_storage(app)?;
-    let existed = storage
-        .retrieve_data("anisette_state")
-        .map_err(|e| AppError::Storage("Failed to check anisette state".into(), e.to_string()))?
-        .is_some();
-    if existed {
-        storage.delete("anisette_state").map_err(|e| {
-            AppError::Storage("Failed to delete anisette state".into(), e.to_string())
-        })?;
-    }
-    Ok(existed)
 }
 
 #[cfg(test)]
