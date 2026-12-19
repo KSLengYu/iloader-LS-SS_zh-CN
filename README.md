@@ -35,8 +35,9 @@
   - Windows：安装 [iTunes](https://apple.co/ms)（不要用 Microsoft Store 版）
   - macOS：系统自带
   - Linux：一般自带，没有的话通过包管理器安装 `usbmuxd`
-- 从本仓库 [Releases](https://github.com/KSLengYu/iloader-LS-SS_zh-CN/releases) 下载对应平台安装包
-  - **macOS 提示“已损坏”或无法打开**（未公证签名的原因）：把应用拖进「应用程序」后，在终端运行一次 `xattr -cr /Applications/iloader.app`
+- 从本仓库 [Releases](https://github.com/KSLengYu/iloader-LS-SS_zh-CN/releases) 下载对应平台安装包：
+  - **macOS 版暂缺**：当前最新 Release（`v2.4.5` / `v2.4.3`）仅提供 Windows 与 Linux 安装包（自动发布工作流中的 `macos-latest` universal 构建因 runner 任务被取消，未产出 macOS 资产）。macOS 用户目前需从源码自行构建（`bun tauri build`），或使用旧版 `v2.4.2`。
+  - **自行构建或使用 `v2.4.2` macOS 版时提示“已损坏”或无法打开**（未公证签名的原因）：把应用拖进「应用程序」后，在终端运行一次 `xattr -cr /Applications/iloader.app`
 - 连接 iPhone / iPad 并信任电脑，打开应用登录 Apple ID 即可使用
 
 ## 原版基础功能
