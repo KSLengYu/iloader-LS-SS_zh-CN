@@ -1,0 +1,140 @@
+name: Close known issues and moderate comments
+
+on:
+  issues:
+    types: [opened, edited, reopened]
+  issue_comment:
+    types: [created, edited]
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: known-issues-${{ github.event_name }}-${{ github.event.comment.id || github.event.issue.number || 'backfill' }}
+  cancel-in-progress: false
+
+jobs:
+  close-known-issues:
+    if: github.repository == 'nab138/iloader' && github.event_name != 'issue_comment'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            const rules = [
+              {
+                id: "auth-22406",
+                pattern: /\bauth\s+error\s*[:：]?\s*-22406\b/i,
+                message: "Likely not an iloader issue. Please double-check that you entered your password correctly and try again."
+              },
+              {
+                id: "auth-20970",
+                pattern: /\bauth\s+error\s*[:：]?\s*-20970\b/i,
+                message: "This issue has been fixed in iloader v2.4.8+, please update. If you are on the latest version and still experiencing this error, it is likely not an iloader issue, please make sure your email and password were entered correctly."
+              },
+              {
+                id: "auth-29004",
+                pattern: /\bauth\s+error\s*[:：]?\s*-29004\b/i,
+                message: "This issue has been fixed in iloader v2.4.8+, please update."
+              },
+              {
+                id: "auth-20209",
+                pattern: /\bauth\s+error\s*[:：]?\s*-20209\b/i,
+                message: "Don't panic! This usually occurs after multiple failed login attempts, but it is completely harmless. Visit https://iforgot.apple.com/ to unlock your account."
+              }
+            ];
+
+            const repo = context.repo;
+            let candidates;
+            if (context.eventName === "workflow_dispatch") {
+              // Collect every page before closing issues to avoid skipping results.
+              candidates = await github.paginate(
+                github.rest.issues.listForRepo,
+                { ...repo, state: "open", per_page: 100 }
+              );
+            } else {
+              candidates = [context.payload.issue];
+            }
+
+            for (const candidate of candidates) {
+              if (candidate.pull_request) continue;
+              const params = { ...repo, issue_number: candidate.number };
+              const { data: issue } = await github.rest.issues.get(params);
+              if (issue.state !== "open") continue;
+
+              const text = issue.title + "\n" + (issue.body ?? "");
+              const matches = rules.filter(rule => rule.pattern.test(text));
+              if (!matches.length) continue;
+
+              const comments = await github.paginate(
+                github.rest.issues.listComments,
+                { ...params, per_page: 100 }
+              );
+              const missing = matches.filter(rule => {
+                const marker = "<!-- known-issue:" + rule.id + " -->";
+                return !comments.some(comment =>
+                  comment.user?.type === "Bot" &&
+                  comment.body?.includes(marker)
+                );
+              });
+
+              if (missing.length) {
+                const body = [
+                  "Automatically closing this issue because it matches a known error:",
+                  ...missing.map(rule =>
+                    "- " + rule.message + "\n<!-- known-issue:" + rule.id + " -->"
+                  )
+                ].join("\n\n");
+                await github.rest.issues.createComment({ ...params, body });
+              }
+
+              await github.rest.issues.update({
+                ...params,
+                state: "closed",
+                state_reason: "not_planned"
+              });
+              core.info("Closed issue #" + issue.number);
+            }
+
+  delete-malicious-comments:
+    if: github.repository == 'nab138/iloader' && github.event_name == 'issue_comment'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            const { comment, issue } = context.payload;
+            const pattern = /\b(?:iex|invoke-expression)\b/i;
+
+            if (!pattern.test(comment.body ?? "")) return;
+
+            try {
+              await github.rest.issues.deleteComment({
+                ...context.repo,
+                comment_id: comment.id
+              });
+            } catch (error) {
+              if (error.status !== 404) throw error;
+              core.info("Comment already deleted.");
+              return;
+            }
+
+            await github.rest.issues.createComment({
+              ...context.repo,
+              issue_number: issue.number,
+              body: [
+                `@${comment.user.login}'s comment was automatically deleted because it contained a PowerShell command commonly used to distribute malware.`,
+                "",
+                "This is a precautionary measure to protect our users.",
+                "",
+                "If you were sharing legitimate terminal output or troubleshooting information, please repost your comment with the flagged command redacted.",
+                "",
+                "*This action was performed automatically.*"
+              ].join("\n")
+            });
+
+            core.info(
+              `Deleted suspicious comment ${comment.id} by ${comment.user.login}`
+            );
