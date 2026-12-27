@@ -43,7 +43,11 @@ jobs:
 
           if ! git merge-base --is-ancestor FETCH_HEAD HEAD; then
             echo "Merging upstream tag $UPSTREAM_TAG into main..."
-            git merge --no-edit FETCH_HEAD
+            git merge --no-commit --no-ff FETCH_HEAD
+            # Preserve fork's .github/workflows so GITHUB_TOKEN push is not rejected for lacking 'workflows' scope
+            git rm -rf --ignore-unmatch .github/workflows >/dev/null 2>&1 || true
+            git checkout HEAD -- .github/workflows
+            git commit --no-edit
             git push origin HEAD:main
           else
             echo "HEAD already contains $UPSTREAM_TAG."
